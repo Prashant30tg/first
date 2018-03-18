@@ -61,6 +61,7 @@ struct RequiredVersion_
   ComparisonType comparison;
   char *version;
   Package *owner;
+  Package *package;
 };
 
 struct Package_
@@ -71,14 +72,11 @@ struct Package_
   char *description;
   char *url;
   char *pcfiledir; /* directory it was loaded from */
-  GList *requires_entries;
-  GList *requires;
-  GList *requires_private_entries;
-  GList *requires_private;
+  GList *requires; /* list of RequiredVersion */
+  GList *requires_private; /* list of RequiredVersion */
   GList *libs;
   GList *cflags;
   GHashTable *vars;
-  GHashTable *required_versions; /* hash from name to RequiredVersion */
   GList *conflicts; /* list of RequiredVersion */
   gboolean uninstalled; /* used the -uninstalled file */
   int path_position; /* used to order packages by position in path of their .pc file, lower number means earlier in path */

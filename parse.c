@@ -546,7 +546,7 @@ parse_requires (Package *pkg, const char *str, const char *path)
     }
 
   trimmed = trim_and_sub (pkg, str, path);
-  pkg->requires_entries = parse_module_list (pkg, trimmed, path);
+  pkg->requires = parse_module_list (pkg, trimmed, path);
   g_free (trimmed);
 }
 
@@ -565,7 +565,7 @@ parse_requires_private (Package *pkg, const char *str, const char *path)
     }
 
   trimmed = trim_and_sub (pkg, str, path);
-  pkg->requires_private_entries = parse_module_list (pkg, trimmed, path);
+  pkg->requires_private = parse_module_list (pkg, trimmed, path);
   g_free (trimmed);
 }
 
