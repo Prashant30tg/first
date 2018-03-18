@@ -570,6 +570,25 @@ parse_requires_private (Package *pkg, const char *str, const char *path)
 }
 
 static void
+parse_requires_internal (Package *pkg, const char *str, const char *path)
+{
+  char *trimmed;
+
+  if (pkg->requires_internal)
+    {
+      verbose_error ("Requires.internal field occurs twice in '%s'\n", path);
+      if (parse_strict)
+        exit (1);
+      else
+        return;
+    }
+
+  trimmed = trim_and_sub (pkg, str, path);
+  pkg->requires_internal = parse_module_list (pkg, trimmed, path);
+  g_free (trimmed);
+}
+
+static void
 parse_conflicts (Package *pkg, const char *str, const char *path)
 {
   char *trimmed;
@@ -955,6 +974,11 @@ parse_line (Package *pkg, const char *untrimmed, const char *path,
 	  if (!ignore_requires_private)
 	    parse_requires_private (pkg, p, path);
 	}
+      else if (strcmp (tag, "Requires.internal") == 0)
+        {
+          if (!ignore_requires_private)
+            parse_requires_internal (pkg, p, path);
+        }
       else if (strcmp (tag, "Requires") == 0)
 	{
           if (ignore_requires == FALSE)

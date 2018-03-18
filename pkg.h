@@ -55,6 +55,14 @@ struct Flag_
   char *arg;
 };
 
+typedef enum
+{
+  REQUIRE,
+  REQUIRE_PRIVATE,
+  REQUIRE_INTERNAL,
+  N_REQUIRE_TYPES
+} RequireType;
+
 struct RequiredVersion_
 {
   char *name;
@@ -74,6 +82,7 @@ struct Package_
   char *pcfiledir; /* directory it was loaded from */
   GList *requires; /* list of RequiredVersion */
   GList *requires_private; /* list of RequiredVersion */
+  GList *requires_internal; /* list of RequiredVersion */
   GList *libs;
   GList *cflags;
   GHashTable *vars;

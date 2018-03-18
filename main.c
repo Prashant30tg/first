@@ -483,7 +483,7 @@ static const GOptionEntry options_table[] = {
 };
 
 static void
-print_requires (GList *packages, gboolean private)
+print_requires (GList *packages, RequireType type)
 {
   GList *pkgtmp;
   for (pkgtmp = packages; pkgtmp != NULL; pkgtmp = g_list_next (pkgtmp))
@@ -491,7 +491,13 @@ print_requires (GList *packages, gboolean private)
       Package *pkg = pkgtmp->data;
       GList *reqtmp;
 
-      reqtmp = private ? pkg->requires_private : pkg->requires;
+      if (type == REQUIRE)
+        reqtmp = pkg->requires;
+      else if (type == REQUIRE_PRIVATE)
+        reqtmp = pkg->requires_private;
+      else
+        reqtmp = pkg->requires_internal;
+
       for (; reqtmp != NULL; reqtmp = g_list_next (reqtmp))
         {
           RequiredVersion *req = reqtmp->data;
@@ -788,12 +794,15 @@ main (int argc, char **argv)
   if (want_requires)
     {
       /* process Requires: */
-      print_requires (packages, FALSE);
+      print_requires (packages, REQUIRE);
     }
   if (want_requires_private)
     {
+      /* process Requires.internal: */
+      print_requires (packages, REQUIRE_INTERNAL);
+
       /* process Requires.private: */
-      print_requires (packages, TRUE);
+      print_requires (packages, REQUIRE_PRIVATE);
     }
   
   /* Print all flags; then print a newline at the end. */
