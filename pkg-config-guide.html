@@ -121,13 +121,23 @@ Libs: -L${libdir} -lfoo</pre>
 
     <li><b>Requires</b>: A list of packages required by this package. The
     versions of these packages may be specified using the comparison operators
-    =, &lt;, &gt;, &lt;= or &gt;=.</li>
+    =, &lt;, &gt;, &lt;= or &gt;=. This is to be used when an application
+    using this package will have to use symbols and APIs from a dependent
+    library. </li>
 
     <li><b>Requires.private</b>: A list of private packages required by this
     package but not exposed to applications. The version specific rules from
-    the <tt>Requires</tt> field also apply here.</li>
+    the <tt>Requires</tt> field also apply here. This is to be used when an
+    application using this package needs header files from a dependent library
+    but is not likely to call any of their symbols.</li>
 
-    <li><b>Conflicts</b>: An optional field describing packages that this one
+    <li><b>Requires.internal</b>: A list of internal packages required by this
+    package but not exposed to applications. The version specific rules from
+    the <tt>Requires</tt> field also apply here. This is to be used when
+    this package uses a library as internal implementation detail but is not
+    exposed neither in its API nor ABI.</li>
+
+    <li><b>Conflicts</b>: An op tional field describing packages that this one
     conflicts with. The version specific rules from the <tt>Requires</tt>
     field also apply here. This field also takes multiple instances of the
     same package. E.g., <tt>Conflicts: bar < 1.2.3, bar >= 1.3.0</tt>.</li>
@@ -186,25 +196,25 @@ includedir=${prefix}/include
 Cflags: -I${includedir}/foo</pre>
 
   <p>The most important <tt>pkg-config</tt> metadata fields are
-  <tt>Requires</tt>, <tt>Requires.private</tt>, <tt>Cflags</tt>, <tt>Libs</tt>
-  and <tt>Libs.private</tt>. They will define the metadata used by external
-  projects to compile and link with the library.</p>
+  <tt>Requires</tt>, <tt>Requires.private</tt>, <tt>Requires.internal</tt>,
+  <tt>Cflags</tt>, <tt>Libs</tt> and <tt>Libs.private</tt>. They will define
+  the metadata used by external projects to compile and link with the library.</p>
 
-  <p><tt>Requires</tt> and <tt>Requires.private</tt> define other modules
-  needed by the library. It is usually preferred to use the private variant of
-  <tt>Requires</tt> to avoid exposing unnecessary libraries to the program
-  that is linking with your library. If the program will not be using the
-  symbols of the required library, it should not be linking directly to that
-  library. See the discussion of
+  <p><tt>Requires</tt>, <tt>Requires.private</tt> and <tt>Requires.internal</tt>
+  define other modules needed by the library. It is usually preferred to use the
+  private variant of <tt>Requires</tt> to avoid exposing unnecessary libraries
+  to the program that is linking with your library. If the program will not be
+  using the symbols of the required library, it should not be linking directly
+  to that library. See the discussion of
   <a href="https://wiki.openmandriva.org/en/Overlinking_issues_in_packaging">overlinking</a>
   for a more thorough explanation.</p>
 
   <p>Since <tt>pkg-config</tt> always exposes the link flags of the
   <tt>Requires</tt> libraries, these modules will become direct dependencies
   of the program. On the other hand, libraries from <tt>Requires.private</tt>
-  will only be included when static linking. For this reason, it is usually
-  only appropriate to add modules from the same package in <tt>Requires</tt>.
-  </p>
+  and <tt>Requires.internal</tt> will only be included when static linking. For
+  this reason, it is usually only appropriate to add modules from the same
+  package in <tt>Requires</tt>.</p>
 
   <p>The <tt>Libs</tt> field contains the link flags necessary to use that
   library. In addition, <tt>Libs</tt> and <tt>Libs.private</tt> contain link
@@ -404,10 +414,10 @@ myapp_LDADD = $(X_LIBS)</pre>
     expose <tt>libx</tt> data types in its public API. What do I put in my
     <tt>z.pc</tt> file?</li>
 
-    <p>Again, add the module to <tt>Requires.private</tt> if it supports
-    <tt>pkg-config</tt>. In this case, the compiler flags will be emitted
-    unnecessarily, but it ensures that the linker flags will be present when
-    linking statically. If <tt>libx</tt> does not support <tt>pkg-config</tt>,
+    <p>Add the module to <tt>Requires.internal</tt> if it supports
+    <tt>pkg-config</tt>. Unlike <tt>Requires.private</tt> the compiler flags
+    will not be emitted, but it ensures that the linker flags will be present
+    when linking statically. If <tt>libx</tt> does not support <tt>pkg-config</tt>,
     add the necessary linker flags to <tt>Libs.private</tt>.</p>
   </ol>
 
