@@ -7,12 +7,15 @@ set -e
 # expect cflags from requires-test, public-dep and private-dep but not internal-dep
 RESULT="-I/requires-test/include -I/private-dep/include -I/public-dep/include"
 run_test --cflags requires-test
+run_test --cflags requires-notfound-test
 run_test --static --cflags requires-test
+run_test --static --cflags requires-notfound-test
 
 # expect libs for just requires-test and public-dep
 RESULT="-L/requires-test/lib -L/public-dep/lib -lrequires-test -lpublic-dep"
 if [ "$list_indirect_deps" = no ]; then
     run_test --libs requires-test
+    run_test --libs requires-notfound-test
 fi
 
 # expect libs for requires-test, public-dep, private-dep and internal-dep in static case

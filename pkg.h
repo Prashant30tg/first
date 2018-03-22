@@ -129,6 +129,8 @@ void enable_requires(void);
 void disable_requires(void);
 void enable_requires_private(void);
 void disable_requires_private(void);
+void enable_requires_internal(void);
+void disable_requires_internal(void);
 
 /* If TRUE, do not automatically prefer uninstalled versions */
 extern gboolean disable_uninstalled;

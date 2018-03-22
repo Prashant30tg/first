@@ -650,6 +650,10 @@ main (int argc, char **argv)
       (want_static_lib_list && (pkg_flags & LIBS_ANY)))
     enable_requires_private();
 
+  if (want_requires_private || want_exists ||
+      (want_static_lib_list && (pkg_flags & LIBS_ANY)))
+    enable_requires_internal();
+
   /* ignore Requires if no Cflags or Libs are requested */
 
   if (pkg_flags == 0 && !want_requires && !want_exists)

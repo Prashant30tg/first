@@ -49,6 +49,7 @@ static GList *search_dirs = NULL;
 gboolean disable_uninstalled = FALSE;
 gboolean ignore_requires = FALSE;
 gboolean ignore_requires_private = TRUE;
+gboolean ignore_requires_internal = TRUE;
 gboolean ignore_private_libs = TRUE;
 
 void
@@ -317,7 +318,8 @@ internal_get_package (const char *name, gboolean warn)
 
   debug_spew ("Reading '%s' from file '%s'\n", name, location);
   pkg = parse_package_file (key, location, ignore_requires,
-                            ignore_private_libs, ignore_requires_private);
+                            ignore_private_libs, ignore_requires_private,
+                            ignore_requires_internal);
   g_free (key);
 
   if (pkg != NULL && strstr (location, "uninstalled.pc"))
@@ -1195,6 +1197,7 @@ print_package_list (void)
 
   ignore_requires = TRUE;
   ignore_requires_private = TRUE;
+  ignore_requires_internal = TRUE;
 
   g_hash_table_foreach (packages, max_len_foreach, &mlen);
   g_hash_table_foreach (packages, packages_foreach, GINT_TO_POINTER (mlen + 1));
@@ -1234,4 +1237,16 @@ void
 disable_requires_private(void)
 {
   ignore_requires_private = TRUE;
+}
+
+void
+enable_requires_internal(void)
+{
+  ignore_requires_internal = FALSE;
+}
+
+void
+disable_requires_internal(void)
+{
+  ignore_requires_internal = TRUE;
 }
