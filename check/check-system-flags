@@ -23,10 +23,16 @@ run_test --libs system
 # Make sure that the full paths come out when the *_ALLOW_SYSTEM_*
 # variables are set
 RESULT="-I/usr/include"
-PKG_CONFIG_ALLOW_SYSTEM_CFLAGS=1 run_test --cflags system
+PKG_CONFIG_ALLOW_SYSTEM_CFLAGS=1
+export PKG_CONFIG_ALLOW_SYSTEM_CFLAGS
+run_test --cflags system
 
 RESULT="-L/usr/lib -lsystem"
-PKG_CONFIG_ALLOW_SYSTEM_LIBS=1 run_test --libs system
+PKG_CONFIG_ALLOW_SYSTEM_LIBS=1
+export PKG_CONFIG_ALLOW_SYSTEM_LIBS
+run_test --libs system
+
+unset PKG_CONFIG_ALLOW_SYSTEM_CFLAGS PKG_CONFIG_ALLOW_SYSTEM_LIBS
 
 # Set the system paths to something else and test that the output
 # contains the full paths
@@ -38,6 +44,9 @@ run_test --cflags system
 
 RESULT="-L/usr/lib -lsystem"
 run_test --libs system
+
+# Mark a bunch of stuff for export in the following loops
+export CPATH C_INCLUDE_PATH CPP_INCLUDE_PATH INCLUDE
 
 # Now check that the various GCC environment variables also update the
 # system include path

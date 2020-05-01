@@ -5,7 +5,10 @@ set -e
 
 # PKG_CONFIG_PATH
 RESULT=""
-PKG_CONFIG_PATH="$srcdir/sub" run_test --exists sub1
+PKG_CONFIG_PATH="$srcdir/sub"
+export PKG_CONFIG_PATH
+run_test --exists sub1
+unset PKG_CONFIG_PATH
 
 # default pkg-config path, making sure to resolve the variables fully
 eval pc_path="$pc_path"
