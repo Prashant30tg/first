@@ -36,3 +36,18 @@ run_test --cflags special-flags
 
 RESULT="-L$root/sysroot/foo -L$root/sysroot/bar -framework Foo -lsimple -framework Bar -Wl,-framework -Wl,Baz"
 run_test --libs special-flags
+
+# packages from different locations gets the same /sysroot prefix
+export PKG_CONFIG_PATH="${srcdir}/sub"
+RESULT="-I/sysroot/sub/include -I/sysroot/public-dep/include"
+run_test --cflags  public-dep sub1
+
+# Map sub1 location to another sysroot
+if [ "$native_win32" = yes ]; then
+    export PKG_CONFIG_SYSROOT_MAP="${srcdir}/sub;/subsysroot"
+else
+    export PKG_CONFIG_SYSROOT_MAP="${srcdir}/sub:/subsysroot"
+fi
+
+RESULT="-I/subsysroot/sub/include -I/sysroot/public-dep/include"
+run_test --cflags public-dep sub1

@@ -368,6 +368,13 @@ to determine CFLAGS and LDFLAGS. -I and -L are modified to point to
 the new system root. this means that a -I/usr/include/libfoo will
 become -I/var/target/usr/include/libfoo with a PKG_CONFIG_SYSROOT_DIR
 equal to /var/target (same rule apply to -L)
+.I "PKG_CONFIG_SYSROOT_MAP"
+Similar to PKG_CONFIG_SYSROOT_DIR but allow mapping location where the pc file
+was found to a sysroot. A colon-separated (on Windows, semicolon-separated) list
+that gets splitted in pairs where the first path is the location of package file
+(usually part of PKG_CONFIG_LIBDIR or PKG_CONFIG_PATH) and the second path is
+the sysroot. For example:
+PKG_CONFIG_SYSROOT_MAP=/sysroot/usr/lib/pkgconfig:/sysroot:/sysroot2/usr/lib/pkgconfig:/sysroot2
 .TP
 .I "PKG_CONFIG_LIBDIR"
 Replaces the default

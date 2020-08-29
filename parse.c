@@ -640,6 +640,8 @@ static void _do_parse_libs (Package *pkg, int argc, char **argv)
       p = arg;
       g_free(tmp);
 
+      flag->pkg = pkg;
+
       if (p[0] == '-' &&
           p[1] == 'l' &&
 	  /* -lib: is used by the C# compiler for libs; it's not an -l
@@ -841,6 +843,8 @@ parse_cflags (Package *pkg, const char *str, const char *path)
       char *arg = strdup_escape_shell(tmp);
       char *p = arg;
       g_free(tmp);
+
+      flag->pkg = pkg;
 
       if (p[0] == '-' &&
           p[1] == 'I')
