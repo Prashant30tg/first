@@ -51,3 +51,22 @@ done
 RESULT="-I/some/path/include -L/some/path/lib -lfoo"
 run_test --define-prefix --cflags --libs empty-prefix
 run_test --dont-define-prefix --cflags --libs empty-prefix
+
+# Test prefix redefinition for .pc files when the pkgconfig directory is in
+# ..../lib/arch/ as Debian and Ubuntu and their derivatives do.
+PKG_CONFIG_LIBDIR="${abs_srcdir}/lib/arch/pkgconfig"
+for pkg in prefixdef prefixdef-expanded; do
+    # Typical redefinition
+    RESULT="-I${abs_top_srcdir}/check/include -L${abs_top_srcdir}/check/lib -lfoo"
+    run_test --define-prefix --cflags --libs $pkg
+
+    RESULT="-I/reloc/include -L/reloc/lib -lfoo"
+    run_test --dont-define-prefix --cflags --libs $pkg
+
+    # Non-standard redefinition
+    RESULT="-I/reloc/include -L${abs_top_srcdir}/check -lfoo"
+    run_test --define-prefix --prefix-variable=libdir --cflags --libs $pkg
+
+    RESULT="-I/reloc/include -L/reloc/lib -lfoo"
+    run_test --dont-define-prefix --cflags --libs $pkg
+done

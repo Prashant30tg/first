@@ -1021,6 +1021,14 @@ parse_line (Package *pkg, const char *untrimmed, const char *path,
               q = g_path_get_dirname (pkg->pcfiledir);
               prefix = g_path_get_dirname (q);
               g_free (q);
+
+              /* Debian/Ubuntu use ..../lib/x86_64-linux-gnu/pkg-config */
+              if (g_str_has_suffix (prefix, "/lib"))
+                {
+                  q = prefix;
+                  prefix = g_path_get_dirname (q);
+                  g_free (q);
+                }
 	      
 	      /* Turn backslashes into slashes or
 	       * g_shell_parse_argv() will eat them when ${prefix}
