@@ -45,6 +45,7 @@ static void verify_package (Package *pkg);
 static GHashTable *packages = NULL;
 static GHashTable *globals = NULL;
 static GList *search_dirs = NULL;
+static GHashTable *sysroot_map = NULL;
 
 gboolean disable_uninstalled = FALSE;
 gboolean ignore_requires = FALSE;
@@ -76,6 +77,36 @@ add_search_dirs (const char *path, const char *separator)
         }
       
       g_strfreev (search_dirs);
+}
+
+void
+add_sysroot_map (const char *path, const char *separator)
+{
+  char **strv;
+  char **iter;
+
+  if (sysroot_map == NULL)
+    sysroot_map = g_hash_table_new (g_str_hash, g_str_equal);
+
+  strv = g_strsplit (path, separator, -1);
+
+  iter = strv;
+  while (*iter)
+    {
+      char *pcfiledir = *iter++;
+      char *sysroot = *iter++;
+
+      if (sysroot == NULL) {
+        verbose_error ("PKG_CONFIG_SYSROOT_MAP must contain even number of paths.");
+        exit (1);
+      }
+
+      debug_spew ("Adding sysroot map '%s' -> '%s' from PKG_CONFIG_SYSROOT_MAP\n",
+                  pcfiledir, sysroot);
+      g_hash_table_insert(sysroot_map, pcfiledir, sysroot);
+    }
+
+  g_free (strv);
 }
 
 #ifdef G_OS_WIN32
@@ -393,47 +424,33 @@ get_package_quiet (const char *name)
   return internal_get_package (name, FALSE);
 }
 
-/* Strip consecutive duplicate arguments in the flag list. */
-static GList *
-flag_list_strip_duplicates (GList *list)
-{
-  GList *tmp;
-
-  /* Start at the 2nd element of the list so we don't have to check for an
-   * existing previous element. */
-  for (tmp = g_list_next (list); tmp != NULL; tmp = g_list_next (tmp))
-    {
-      Flag *cur = tmp->data;
-      Flag *prev = tmp->prev->data;
-
-      if (cur->type == prev->type && g_strcmp0 (cur->arg, prev->arg) == 0)
-        {
-          /* Remove the duplicate flag from the list and move to the last
-           * element to prepare for the next iteration. */
-          GList *dup = tmp;
-
-          debug_spew (" removing duplicate \"%s\"\n", cur->arg);
-          tmp = g_list_previous (tmp);
-          list = g_list_remove_link (list, dup);
-        }
-    }
-
-  return list;
-}
-
 static char *
 flag_list_to_string (GList *list)
 {
   GList *tmp;
   GString *str = g_string_new ("");
   char *retval;
-  
+  gsize prev_arg_len = 0;
+  FlagType prev_type = 0;
+
+  if (sysroot_map == NULL)
+    sysroot_map = g_hash_table_new (g_str_hash, g_str_equal);
+
   tmp = list;
   while (tmp != NULL) {
     Flag *flag = tmp->data;
     char *tmpstr = flag->arg;
+    char *sysroot;
+    char *cur_arg;
+    char *prev_arg;
+    gsize cur_arg_len;
+    gsize old_len = str->len;
 
-    if (pcsysrootdir != NULL && flag->type & (CFLAGS_I | LIBS_L)) {
+    sysroot = g_hash_table_lookup (sysroot_map, flag->pkg->pcfiledir);
+    if (sysroot == NULL)
+      sysroot = pcsysrootdir;
+
+    if (sysroot != NULL && flag->type & (CFLAGS_I | LIBS_L)) {
       /* Handle non-I Cflags like -isystem */
       if (flag->type & CFLAGS_I && strncmp (tmpstr, "-I", 2) != 0) {
         char *space = strchr (tmpstr, ' ');
@@ -441,18 +458,33 @@ flag_list_to_string (GList *list)
         /* Ensure this has a separate arg */
         g_assert (space != NULL && space[1] != '\0');
         g_string_append_len (str, tmpstr, space - tmpstr + 1);
-        g_string_append (str, pcsysrootdir);
+        g_string_append (str, sysroot);
         g_string_append (str, space + 1);
       } else {
         g_string_append_c (str, '-');
         g_string_append_c (str, tmpstr[1]);
-        g_string_append (str, pcsysrootdir);
+        g_string_append (str, sysroot);
         g_string_append (str, tmpstr+2);
       }
     } else {
       g_string_append (str, tmpstr);
     }
     g_string_append_c (str, ' ');
+
+    /* truncate the string if the arg we added is identical to the previous one */
+    cur_arg = str->str + old_len;
+    cur_arg_len = str->len - old_len;
+    prev_arg = cur_arg - prev_arg_len;
+    if (prev_type == flag->type && prev_arg_len == cur_arg_len && strncmp(cur_arg, prev_arg, cur_arg_len) == 0)
+      {
+        g_string_truncate (str, old_len);
+      }
+    else
+      {
+        prev_type = flag->type;
+        prev_arg_len = cur_arg_len;
+      }
+
     tmp = g_list_next (tmp);
   }
 
@@ -918,7 +950,6 @@ get_multi_merged (GList *pkgs, FlagType type, gboolean in_path_order,
   char *retval;
 
   list = fill_list (pkgs, type, in_path_order, include_private);
-  list = flag_list_strip_duplicates (list);
   retval = flag_list_to_string (list);
   g_list_free (list);
 

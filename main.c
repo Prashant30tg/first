@@ -490,6 +490,7 @@ main (int argc, char **argv)
   GList *packages = NULL;
   char *search_path;
   char *pcbuilddir;
+  char *pcsysrootmap;
   gboolean need_newline;
   FILE *log = NULL;
   GError *error = NULL;
@@ -545,6 +546,12 @@ main (int argc, char **argv)
   else
     {
       define_global_variable ("pc_sysrootdir", "/");
+    }
+
+  pcsysrootmap = getenv ("PKG_CONFIG_SYSROOT_MAP");
+  if (pcsysrootmap)
+    {
+      add_sysroot_map (pcsysrootmap, G_SEARCHPATH_SEPARATOR_S);
     }
 
   pcbuilddir = getenv ("PKG_CONFIG_TOP_BUILD_DIR");
