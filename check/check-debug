@@ -14,7 +14,12 @@ Global variable definition 'pc_top_builddir' = '\$(top_builddir)'
 Error printing enabled by default due to use of output options besides --exists, --atleast/exact/max-version or --list-all. Value of --silence-errors: 0
 Error printing enabled
 $PACKAGE_VERSION"
-PKG_CONFIG_DEBUG_SPEW=1 run_test --version
+
+PKG_CONFIG_DEBUG_SPEW=1
+export PKG_CONFIG_DEBUG_SPEW
+run_test --version
+
+unset PKG_CONFIG_DEBUG_SPEW
 
 RESULT="Error printing enabled by default due to use of output options besides --exists, --atleast/exact/max-version or --list-all. Value of --silence-errors: 0
 Error printing enabled
