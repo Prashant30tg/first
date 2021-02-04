@@ -483,6 +483,36 @@ static const GOptionEntry options_table[] = {
   { NULL, 0, 0, 0, NULL, NULL, NULL }
 };
 
+static void
+print_requires (GList *packages, RequireType type)
+{
+  GList *pkgtmp;
+  for (pkgtmp = packages; pkgtmp != NULL; pkgtmp = g_list_next (pkgtmp))
+    {
+      Package *pkg = pkgtmp->data;
+      GList *reqtmp;
+
+      if (type == REQUIRE)
+        reqtmp = pkg->requires;
+      else if (type == REQUIRE_PRIVATE)
+        reqtmp = pkg->requires_private;
+      else
+        reqtmp = pkg->requires_internal;
+
+      for (; reqtmp != NULL; reqtmp = g_list_next (reqtmp))
+        {
+          RequiredVersion *req = reqtmp->data;
+          Package *deppkg = req->package;
+          if (req->comparison == ALWAYS_MATCH)
+            printf ("%s\n", deppkg->key);
+          else
+            printf ("%s %s %s\n", deppkg->key,
+              comparison_to_str(req->comparison),
+              req->version);
+        }
+    }
+}
+
 int
 main (int argc, char **argv)
 {
@@ -625,6 +655,10 @@ main (int argc, char **argv)
   if (pkg_flags & CFLAGS_ANY || want_requires_private || want_exists ||
       (want_static_lib_list && (pkg_flags & LIBS_ANY)))
     enable_requires_private();
+
+  if (want_requires_private || want_exists ||
+      (want_static_lib_list && (pkg_flags & LIBS_ANY)))
+    enable_requires_internal();
 
   /* ignore Requires if no Cflags or Libs are requested */
 
@@ -769,53 +803,16 @@ main (int argc, char **argv)
 
   if (want_requires)
     {
-      GList *pkgtmp;
-      for (pkgtmp = packages; pkgtmp != NULL; pkgtmp = g_list_next (pkgtmp))
-        {
-          Package *pkg = pkgtmp->data;
-          GList *reqtmp;
-
-          /* process Requires: */
-          for (reqtmp = pkg->requires; reqtmp != NULL; reqtmp = g_list_next (reqtmp))
-            {
-              Package *deppkg = reqtmp->data;
-              RequiredVersion *req;
-              req = g_hash_table_lookup(pkg->required_versions, deppkg->key);
-              if ((req == NULL) || (req->comparison == ALWAYS_MATCH))
-                printf ("%s\n", deppkg->key);
-              else
-                printf ("%s %s %s\n", deppkg->key,
-                  comparison_to_str(req->comparison),
-                  req->version);
-            }
-        }
+      /* process Requires: */
+      print_requires (packages, REQUIRE);
     }
   if (want_requires_private)
     {
-      GList *pkgtmp;
-      for (pkgtmp = packages; pkgtmp != NULL; pkgtmp = g_list_next (pkgtmp))
-        {
-          Package *pkg = pkgtmp->data;
-          GList *reqtmp;
-          /* process Requires.private: */
-          for (reqtmp = pkg->requires_private; reqtmp != NULL; reqtmp = g_list_next (reqtmp))
-            {
+      /* process Requires.internal: */
+      print_requires (packages, REQUIRE_INTERNAL);
 
-              Package *deppkg = reqtmp->data;
-              RequiredVersion *req;
-
-              if (g_list_find (pkg->requires, reqtmp->data))
-                continue;
-
-              req = g_hash_table_lookup(pkg->required_versions, deppkg->key);
-              if ((req == NULL) || (req->comparison == ALWAYS_MATCH))
-                printf ("%s\n", deppkg->key);
-              else
-                printf ("%s %s %s\n", deppkg->key,
-                  comparison_to_str(req->comparison),
-                  req->version);
-            }
-        }
+      /* process Requires.private: */
+      print_requires (packages, REQUIRE_PRIVATE);
     }
   
   /* Print all flags; then print a newline at the end. */

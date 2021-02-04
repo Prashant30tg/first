@@ -546,7 +546,7 @@ parse_requires (Package *pkg, const char *str, const char *path)
     }
 
   trimmed = trim_and_sub (pkg, str, path);
-  pkg->requires_entries = parse_module_list (pkg, trimmed, path);
+  pkg->requires = parse_module_list (pkg, trimmed, path);
   g_free (trimmed);
 }
 
@@ -565,7 +565,26 @@ parse_requires_private (Package *pkg, const char *str, const char *path)
     }
 
   trimmed = trim_and_sub (pkg, str, path);
-  pkg->requires_private_entries = parse_module_list (pkg, trimmed, path);
+  pkg->requires_private = parse_module_list (pkg, trimmed, path);
+  g_free (trimmed);
+}
+
+static void
+parse_requires_internal (Package *pkg, const char *str, const char *path)
+{
+  char *trimmed;
+
+  if (pkg->requires_internal)
+    {
+      verbose_error ("Requires.internal field occurs twice in '%s'\n", path);
+      if (parse_strict)
+        exit (1);
+      else
+        return;
+    }
+
+  trimmed = trim_and_sub (pkg, str, path);
+  pkg->requires_internal = parse_module_list (pkg, trimmed, path);
   g_free (trimmed);
 }
 
@@ -907,7 +926,8 @@ parse_url (Package *pkg, const char *str, const char *path)
 static void
 parse_line (Package *pkg, const char *untrimmed, const char *path,
 	    gboolean ignore_requires, gboolean ignore_private_libs,
-	    gboolean ignore_requires_private)
+	    gboolean ignore_requires_private,
+	    gboolean ignore_requires_internal)
 {
   char *str;
   char *p;
@@ -955,6 +975,11 @@ parse_line (Package *pkg, const char *untrimmed, const char *path,
 	  if (!ignore_requires_private)
 	    parse_requires_private (pkg, p, path);
 	}
+      else if (strcmp (tag, "Requires.internal") == 0)
+        {
+          if (!ignore_requires_internal)
+            parse_requires_internal (pkg, p, path);
+        }
       else if (strcmp (tag, "Requires") == 0)
 	{
           if (ignore_requires == FALSE)
@@ -1089,7 +1114,8 @@ Package*
 parse_package_file (const char *key, const char *path,
                     gboolean ignore_requires,
                     gboolean ignore_private_libs,
-                    gboolean ignore_requires_private)
+                    gboolean ignore_requires_private,
+                    gboolean ignore_requires_internal)
 {
   FILE *f;
   Package *pkg;
@@ -1134,7 +1160,7 @@ parse_package_file (const char *key, const char *path,
       one_line = TRUE;
       
       parse_line (pkg, str->str, path, ignore_requires, ignore_private_libs,
-		  ignore_requires_private);
+		  ignore_requires_private, ignore_requires_internal);
 
       g_string_truncate (str, 0);
     }

@@ -31,7 +31,8 @@ RESULT="public-dep >= 1"
 run_test --print-requires requires-test
 
 # --print-requires-private
-RESULT="private-dep >= 1"
+RESULT="internal-dep >= 1
+private-dep >= 1"
 run_test --print-requires-private requires-test
 
 # --list-all, limit to a subdirectory
@@ -51,6 +52,7 @@ run_test --modversion --version simple
 
 # --print-requires/--print-requires-private allowed together
 RESULT="public-dep >= 1
+internal-dep >= 1
 private-dep >= 1"
 run_test --print-requires --print-requires-private requires-test
 run_test --print-requires-private --print-requires requires-test

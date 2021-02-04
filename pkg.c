@@ -49,6 +49,7 @@ static GList *search_dirs = NULL;
 gboolean disable_uninstalled = FALSE;
 gboolean ignore_requires = FALSE;
 gboolean ignore_requires_private = TRUE;
+gboolean ignore_requires_internal = TRUE;
 gboolean ignore_private_libs = TRUE;
 
 void
@@ -219,6 +220,24 @@ package_init (gboolean want_list)
     add_virtual_pkgconfig_package ();
 }
 
+static void
+internal_get_package_foreach (gpointer data, gpointer user_data)
+{
+  gboolean warn = GPOINTER_TO_INT (user_data);
+  RequiredVersion *ver = data;
+  Package *pkg = ver->owner;
+
+  debug_spew ("Searching for '%s' requirement '%s'\n",
+              pkg->key, ver->name);
+  ver->package = internal_get_package (ver->name, warn);
+  if (ver->package == NULL)
+    {
+      verbose_error ("Package '%s', required by '%s', not found\n",
+                     ver->name, pkg->key);
+      exit (1);
+    }
+}
+
 static Package *
 internal_get_package (const char *name, gboolean warn)
 {
@@ -226,7 +245,6 @@ internal_get_package (const char *name, gboolean warn)
   char *key = NULL;
   char *location = NULL;
   unsigned int path_position = 0;
-  GList *iter;
   GList *dir_iter;
   
   pkg = g_hash_table_lookup (packages, name);
@@ -300,7 +318,8 @@ internal_get_package (const char *name, gboolean warn)
 
   debug_spew ("Reading '%s' from file '%s'\n", name, location);
   pkg = parse_package_file (key, location, ignore_requires,
-                            ignore_private_libs, ignore_requires_private);
+                            ignore_private_libs, ignore_requires_private,
+                            ignore_requires_internal);
   g_free (key);
 
   if (pkg != NULL && strstr (location, "uninstalled.pc"))
@@ -323,58 +342,15 @@ internal_get_package (const char *name, gboolean warn)
   g_hash_table_insert (packages, pkg->key, pkg);
 
   /* pull in Requires packages */
-  for (iter = pkg->requires_entries; iter != NULL; iter = g_list_next (iter))
-    {
-      Package *req;
-      RequiredVersion *ver = iter->data;
-
-      debug_spew ("Searching for '%s' requirement '%s'\n",
-                  pkg->key, ver->name);
-      req = internal_get_package (ver->name, warn);
-      if (req == NULL)
-        {
-          verbose_error ("Package '%s', required by '%s', not found\n",
-                         ver->name, pkg->key);
-          exit (1);
-        }
-
-      if (pkg->required_versions == NULL)
-        pkg->required_versions = g_hash_table_new (g_str_hash, g_str_equal);
-
-      g_hash_table_insert (pkg->required_versions, ver->name, ver);
-      pkg->requires = g_list_prepend (pkg->requires, req);
-    }
-
-  /* pull in Requires.private packages */
-  for (iter = pkg->requires_private_entries; iter != NULL;
-       iter = g_list_next (iter))
-    {
-      Package *req;
-      RequiredVersion *ver = iter->data;
-
-      debug_spew ("Searching for '%s' private requirement '%s'\n",
-                  pkg->key, ver->name);
-      req = internal_get_package (ver->name, warn);
-      if (req == NULL)
-        {
-          verbose_error ("Package '%s', required by '%s', not found\n",
-			 ver->name, pkg->key);
-          exit (1);
-        }
-
-      if (pkg->required_versions == NULL)
-        pkg->required_versions = g_hash_table_new (g_str_hash, g_str_equal);
-
-      g_hash_table_insert (pkg->required_versions, ver->name, ver);
-      pkg->requires_private = g_list_prepend (pkg->requires_private, req);
-    }
-
-  /* make requires_private include a copy of the public requires too */
-  pkg->requires_private = g_list_concat (g_list_copy (pkg->requires),
-                                         pkg->requires_private);
-
-  pkg->requires = g_list_reverse (pkg->requires);
-  pkg->requires_private = g_list_reverse (pkg->requires_private);
+  g_list_foreach (pkg->requires,
+                  internal_get_package_foreach,
+                  GINT_TO_POINTER (warn));
+  g_list_foreach (pkg->requires_private,
+                  internal_get_package_foreach,
+                  GINT_TO_POINTER (warn));
+  g_list_foreach (pkg->requires_internal,
+                  internal_get_package_foreach,
+                  GINT_TO_POINTER (warn));
 
   verify_package (pkg);
 
@@ -510,10 +486,15 @@ packages_sort_by_path_position (GList *list)
  * any package that it depends on.
  */
 static void
-recursive_fill_list (Package *pkg, gboolean include_private,
+recursive_fill_list (Package *pkg, gboolean include_private, FlagType flags,
                      GHashTable *visited, GList **listp)
 {
-  GList *tmp;
+  GList *lists[N_REQUIRE_TYPES] = {
+    pkg->requires,
+    pkg->requires_private,
+    pkg->requires_internal,
+  };
+  gint type;
 
   /*
    * If the package has already been visited, then it is already in 'listp' and
@@ -532,11 +513,44 @@ recursive_fill_list (Package *pkg, gboolean include_private,
       g_hash_table_replace (visited, pkg->key, pkg->key);
     }
 
-  /* Start from the end of the required package list to maintain order since
-   * the recursive list is built by prepending. */
-  tmp = include_private ? pkg->requires_private : pkg->requires;
-  for (tmp = g_list_last (tmp); tmp != NULL; tmp = g_list_previous (tmp))
-    recursive_fill_list (tmp->data, include_private, visited, listp);
+  for (type = 0; type < N_REQUIRE_TYPES; type++)
+    {
+      GList *iter;
+      FlagType new_flags;
+
+      switch (type)
+        {
+          case REQUIRE:
+            new_flags = flags;
+            break;
+
+          case REQUIRE_PRIVATE:
+            /* When we don't include private libs we still want to pull Cflags
+             * from Require.private.
+             * See https://bugs.freedesktop.org/show_bug.cgi?id=105572 */
+            new_flags = include_private ? flags : flags & CFLAGS_ANY;
+            break;
+
+          case REQUIRE_INTERNAL:
+            /* Only pull Libs from Require.internal if we include private libs.
+             * Don't pull anything otherwise.
+             * See https://bugs.freedesktop.org/show_bug.cgi?id=105572 */
+            new_flags = include_private ? flags & LIBS_ANY : 0;
+            break;
+        }
+
+      if (new_flags == 0)
+        continue;
+
+      /* Start from the end of the required package list to maintain order since
+       * the recursive list is built by prepending. */
+      for (iter = g_list_last (lists[type]); iter != NULL; iter = g_list_previous (iter))
+        {
+          RequiredVersion *ver = iter->data;
+          if (ver->package != NULL)
+            recursive_fill_list (ver->package, include_private, new_flags, visited, listp);
+        }
+    }
 
   *listp = g_list_prepend (*listp, pkg);
 }
@@ -588,7 +602,7 @@ fill_list (GList *packages, FlagType type,
    * the recursive list is built by prepending. */
   visited = g_hash_table_new (g_str_hash, g_str_equal);
   for (tmp = g_list_last (packages); tmp != NULL; tmp = g_list_previous (tmp))
-    recursive_fill_list (tmp->data, include_private, visited, &expanded);
+    recursive_fill_list (tmp->data, include_private, type, visited, &expanded);
   g_hash_table_destroy (visited);
   spew_package_list ("post-recurse", expanded);
 
@@ -641,6 +655,29 @@ static const gchar *msvc_include_envvars[] = {
 #endif
 
 static void
+verify_version_foreach (gpointer data, gpointer user_data)
+{
+  RequiredVersion *ver = data;
+  Package *req = ver->package;
+  Package *pkg = ver->owner;
+
+  if (!version_test (ver->comparison, req->version, ver->version))
+    {
+      verbose_error ("Package '%s' requires '%s %s %s' but version of %s is %s\n",
+                     pkg->key, req->key,
+                     comparison_to_str (ver->comparison),
+                     ver->version,
+                     req->key,
+                     req->version);
+      if (req->url)
+        verbose_error ("You may find new versions of %s at %s\n",
+                       req->name, req->url);
+
+      exit (1);
+    }
+}
+
+static void
 verify_package (Package *pkg)
 {
   GList *requires = NULL;
@@ -687,44 +724,15 @@ verify_package (Package *pkg)
     }
   
   /* Make sure we have the right version for all requirements */
-
-  iter = pkg->requires_private;
-
-  while (iter != NULL)
-    {
-      Package *req = iter->data;
-      RequiredVersion *ver = NULL;
-
-      if (pkg->required_versions)
-        ver = g_hash_table_lookup (pkg->required_versions,
-                                   req->key);
-
-      if (ver)
-        {
-          if (!version_test (ver->comparison, req->version, ver->version))
-            {
-              verbose_error ("Package '%s' requires '%s %s %s' but version of %s is %s\n",
-                             pkg->key, req->key,
-                             comparison_to_str (ver->comparison),
-                             ver->version,
-                             req->key,
-                             req->version);
-              if (req->url)
-                verbose_error ("You may find new versions of %s at %s\n",
-                               req->name, req->url);
-
-              exit (1);
-            }
-        }
-                                   
-      iter = g_list_next (iter);
-    }
+  g_list_foreach (pkg->requires, verify_version_foreach, NULL);
+  g_list_foreach (pkg->requires_private, verify_version_foreach, NULL);
+  g_list_foreach (pkg->requires_internal, verify_version_foreach, NULL);
 
   /* Make sure we didn't drag in any conflicts via Requires
    * (inefficient algorithm, who cares)
    */
   visited = g_hash_table_new (g_str_hash, g_str_equal);
-  recursive_fill_list (pkg, TRUE, visited, &requires);
+  recursive_fill_list (pkg, TRUE, FLAGS_ANY, visited, &requires);
   g_hash_table_destroy (visited);
   conflicts = pkg->conflicts;
 
@@ -936,14 +944,14 @@ packages_get_flags (GList *pkgs, FlagType flags)
   /* sort packages in path order for -L/-I, dependency order otherwise */
   if (flags & CFLAGS_OTHER)
     {
-      cur = get_multi_merged (pkgs, CFLAGS_OTHER, FALSE, TRUE);
+      cur = get_multi_merged (pkgs, CFLAGS_OTHER, FALSE, !ignore_private_libs);
       debug_spew ("adding CFLAGS_OTHER string \"%s\"\n", cur);
       g_string_append (str, cur);
       g_free (cur);
     }
   if (flags & CFLAGS_I)
     {
-      cur = get_multi_merged (pkgs, CFLAGS_I, TRUE, TRUE);
+      cur = get_multi_merged (pkgs, CFLAGS_I, TRUE, !ignore_private_libs);
       debug_spew ("adding CFLAGS_I string \"%s\"\n", cur);
       g_string_append (str, cur);
       g_free (cur);
@@ -1181,6 +1189,7 @@ print_package_list (void)
 
   ignore_requires = TRUE;
   ignore_requires_private = TRUE;
+  ignore_requires_internal = TRUE;
 
   /* Add the packages to a pointer array and sort by pkg->key first, to give
    * deterministic output. While doing that, work out the maximum key length
@@ -1245,4 +1254,16 @@ void
 disable_requires_private(void)
 {
   ignore_requires_private = TRUE;
+}
+
+void
+enable_requires_internal(void)
+{
+  ignore_requires_internal = FALSE;
+}
+
+void
+disable_requires_internal(void)
+{
+  ignore_requires_internal = TRUE;
 }
