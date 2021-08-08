@@ -49,7 +49,7 @@ pkg-config 0.29
   output can be used verbatim in subsequent shell commands. Thanks to
   Marek Kasik for the fix. (#67904)
 - Fixed a regression from 0.28 in -L flag handling on Windows. A .libs
-  suffix was inadvertantly being added to the library path.
+  suffix was inadvertently being added to the library path.
 - Added a --validate option to check pc file syntax. This works just
   like --exists, but package dependencies are disabled. (#7000)
 - Added the PKG_PREREQ autoconf macro. Whereas PKG_PROG_PKG_CONFIG is
@@ -219,7 +219,7 @@ pkg-config 0.21
  - Fix build problems with !gcc due to always passing -Wall
  - Documentation fixes
  - We now always add the Cflags from packages we depend on, whether
-   they are public or private dependencies.  The discussion surrouding
+   they are public or private dependencies.  The discussion surrounding
    this change can be found in http://bugs.debian.org/340904 .
  - Add internal pkg-config package which can be queried for version
    number and other information.

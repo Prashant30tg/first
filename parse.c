@@ -47,7 +47,7 @@ gboolean msvc_syntax = FALSE;
  * be delimited with '\n', '\r', '\n\r', or '\r\n'. The delimiter
  * is not written into the buffer. Text after a '#' character is treated as
  * a comment and skipped. '\' can be used to escape a # character.
- * '\' proceding a line delimiter combines adjacent lines. A '\' proceding
+ * '\' preceding a line delimiter combines adjacent lines. A '\' preceding
  * any other character is ignored and written into the output buffer
  * unmodified.
  * 

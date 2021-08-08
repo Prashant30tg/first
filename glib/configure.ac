@@ -628,7 +628,7 @@ AC_CACHE_CHECK([for growing stack pointer],glib_cv_stack_grows,[
 ])
 
 dnl AC_C_INLINE is useless to us since it bails out too early, we need to
-dnl truely know which ones of `inline', `__inline' and `__inline__' are
+dnl truly know which ones of `inline', `__inline' and `__inline__' are
 dnl actually supported.
 AC_CACHE_CHECK([for __inline],glib_cv_has__inline,[
         AC_COMPILE_IFELSE([AC_LANG_SOURCE([[
@@ -1604,8 +1604,8 @@ int main () {
 	else
   		G_MODULE_BROKEN_RTLD_GLOBAL=0
 	fi
-dnl *** check whether we need preceeding underscores
-	AC_CACHE_CHECK([for preceeding underscore in symbols],
+dnl *** check whether we need preceding underscores
+	AC_CACHE_CHECK([for preceding underscore in symbols],
 		glib_cv_uscore,[
 		AC_TRY_RUN([#include <dlfcn.h>
                 int glib_underscore_test (void) { return 42; }
@@ -1827,10 +1827,10 @@ FUNC_NO_LOCALTIME_R="the 'g_date_set_time' function will not be MT-safe
 
 AIX_COMPILE_INFO="AIX's C compiler needs to be called by a different name, when
 		linking threaded applications. As GLib cannot do that 
-		automatically, you will get an linkg error everytime you are 
+		automatically, you will get an linkg error every time you are 
 		not using the right compiler. In that case you have to relink 
-		with the right compiler. Ususally just '_r' is appended 
-		to the compiler name."
+		with the right compiler. Usually just '_r' is appended to the
+		compiler name."
 
 dnl determination of thread implementation
 dnl ***************************************

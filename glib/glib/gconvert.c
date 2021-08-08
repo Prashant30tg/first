@@ -775,7 +775,7 @@ g_convert_with_fallback (const gchar *str,
 		  inbytes_remaining = strlen (p);
 		  break;
 		}
-	      /* fall thru if p is NULL */
+	      /* fall through if p is NULL */
 	    default:
               {
                 int errsv = errno;

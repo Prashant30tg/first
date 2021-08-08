@@ -7,7 +7,7 @@ To use pkg-config, do something like the following in your configure.ac
 
     PKG_CHECK_MODULES([GNOME], [gtk > 1.2.8 gnomeui >= 1.2.0])
 
-This puts the neccesary include flags to compile/link something against
+This puts the necessary include flags to compile/link something against
 libgnomeui and all its dependencies in $(GNOME_CFLAGS), and the -L/-l flags
 for linking in $(GNOME_LIBS).
 
@@ -19,7 +19,7 @@ Users can also define the GNOME_CFLAGS and GNOME_LIBS environment variables
 if they think they know better, pkg-config will not be called if they do
 that.
 
-The "gtk > 1.2.8" part is only neccesary if you want to specifically check
+The "gtk > 1.2.8" part is only necessary if you want to specifically check
 if libgtk is version 1.2.8 or higher. Otherwise, the flags for gtk
 will be included automatically, since libgnomeui depends on gtk.
 So you could just say:

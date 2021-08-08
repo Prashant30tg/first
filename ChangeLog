@@ -1394,7 +1394,7 @@ Sun Jun 17 17:48:45 2001  Tim Janik  <timj@gtk.org>
    
 2000-06-27  Martijn van Beers  <martijn@earthling.net>
 
-	* data/gnomeconfig.pce: check for existance with --cflags
+	* data/gnomeconfig.pce: check for existence with --cflags
 				instead of --libs
 	* pkg.m4: remove stray debug echo command
 		  add PKG_CHECK_CFLAGS macro

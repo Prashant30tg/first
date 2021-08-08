@@ -1776,7 +1776,7 @@ g_execute (const gchar *file,
                */
 	      got_eacces = TRUE;
 
-              /* FALL THRU */
+              /* FALL THROUGH */
               
 	    case ENOENT:
 #ifdef ESTALE
