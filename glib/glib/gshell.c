@@ -517,7 +517,7 @@ tokenize_command_line (const gchar *command_line,
               ensure_token (&current_token);
               g_string_append_c (current_token, *p);
 
-              /* FALL THRU */
+              /* FALL THROUGH */
             case '\\':
               current_quote = *p;
               break;

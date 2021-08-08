@@ -1293,7 +1293,7 @@ escape_string (GString *string)
  *     <term><envar>G_MESSAGES_PREFIXED</envar></term>
  *     <listitem>
  *       A :-separated list of log levels for which messages should
- *       be prefixed by the program name and PID of the aplication.
+ *       be prefixed by the program name and PID of the application.
  *     </listitem>
  *   </varlistentry>
  *   <varlistentry>

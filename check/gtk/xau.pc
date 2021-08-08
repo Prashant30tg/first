@@ -4,7 +4,7 @@ libdir=${exec_prefix}/lib
 includedir=${prefix}/include
 
 Name: Xau
-Description: X authorization file management libary
+Description: X authorization file management library
 Version: 1.0.6
 Requires: xproto
 Cflags: -I${includedir}
