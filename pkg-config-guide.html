@@ -137,6 +137,13 @@ Libs: -L${libdir} -lfoo</pre>
     libraries support <tt>pkg-config</tt>, they should be added to
     <tt>Requires</tt> or <tt>Requires.private</tt>.</li>
 
+    <li><b>Cflags.private</b>: The compiler flags specific to the static version
+    of your package. This may be required if your public headers need to change
+    according to linkage mode, as is for example the case on Microsoft Windows
+    if a library exposes a variable.
+    Don't add any flags for required packages supporting <tt>pkg-config</tt>;
+    <tt>pkg-config</tt> will add those automatically.</li>
+
     <li><b>Libs</b>: The link flags specific to this package and any required
     libraries that don't support <tt>pkg-config</tt>. The same rule as
     <tt>Cflags</tt> applies here.</li>
@@ -186,8 +193,9 @@ includedir=${prefix}/include
 Cflags: -I${includedir}/foo</pre>
 
   <p>The most important <tt>pkg-config</tt> metadata fields are
-  <tt>Requires</tt>, <tt>Requires.private</tt>, <tt>Cflags</tt>, <tt>Libs</tt>
-  and <tt>Libs.private</tt>. They will define the metadata used by external
+  <tt>Requires</tt>, <tt>Requires.private</tt>, <tt>Cflags</tt>, <tt>Cflags.private</tt>
+  <tt>Libs</tt> and <tt>Libs.private</tt>.
+  They will define the metadata used by external
   projects to compile and link with the library.</p>
 
   <p><tt>Requires</tt> and <tt>Requires.private</tt> define other modules
@@ -214,9 +222,9 @@ Cflags: -I${includedir}/foo</pre>
   additional direct dependency.</p>
 
   <p>Finally, the <tt>Cflags</tt> contains the compiler flags for using the
-  library. Unlike the <tt>Libs</tt> field, there is not a private variant of
-  <tt>Cflags</tt>. This is because the data types and macro definitions are
-  needed regardless of the linking scenario.</p>
+  library. <tt>Cflags.private</tt> contain compiler flags specific to only the
+  static version of the library; they will be used in addition to the regular
+  <tt>Cflags</tt> if <tt>--static</tt> is set.</p>
 
   <h2><a name="using">Using pkg-config files</a></h2>
 

@@ -897,6 +897,57 @@ parse_cflags (Package *pkg, const char *str, const char *path)
 }
 
 static void
+parse_cflags_private (Package *pkg, const char *str, const char *path)
+{
+  /*
+    List of private Cflags. Private Cflags are flags which
+    are needed in the case of static linking. This can be required for
+    example on platforms which require special attributes to be set
+    for variables or functions which are defined in a shared library,
+    as is the case for Microsoft Windows. Affected libraries will need
+    to have ifdefs in their public headers to change the attributes
+    depending on whether they are being linked to staticly or dynamicly.
+  */
+
+  char *trimmed;
+  char **argv = NULL;
+  int argc = 0;
+  GError *error = NULL;
+
+  if (pkg->cflags_private_num)
+    {
+      verbose_error ("Cflags.private field occurs twice in '%s'\n", path);
+      if (parse_strict)
+        exit (1);
+      else
+        return;
+    }
+
+  trimmed = trim_and_sub (pkg, str, path);
+
+  if (trimmed && *trimmed &&
+      !g_shell_parse_argv (trimmed, &argc, &argv, &error))
+    {
+      verbose_error ("Couldn't parse Cflags.private field into an argument vector: %s\n",
+                     error ? error->message : "unknown");
+      if (parse_strict)
+        exit (1);
+      else
+        {
+          g_free (trimmed);
+          return;
+        }
+    }
+
+  _do_parse_cflags(pkg, argc, argv);
+
+  g_strfreev (argv);
+  g_free (trimmed);
+  pkg->cflags_private_num++;
+
+}
+
+static void
 parse_url (Package *pkg, const char *str, const char *path)
 {
   if (pkg->url != NULL)
@@ -914,7 +965,7 @@ parse_url (Package *pkg, const char *str, const char *path)
 static void
 parse_line (Package *pkg, const char *untrimmed, const char *path,
 	    gboolean ignore_requires, gboolean ignore_private_libs,
-	    gboolean ignore_requires_private)
+	    gboolean ignore_requires_private, gboolean ignore_cflags_private)
 {
   char *str;
   char *p;
@@ -979,6 +1030,12 @@ parse_line (Package *pkg, const char *untrimmed, const char *path,
       else if (strcmp (tag, "Cflags") == 0 ||
                strcmp (tag, "CFlags") == 0)
         parse_cflags (pkg, p, path);
+      else if (strcmp (tag, "Cflags.private") == 0 ||
+               strcmp (tag, "CFlags.private") == 0)
+    {
+      if (!ignore_cflags_private)
+        parse_cflags_private (pkg, p, path);
+    }
       else if (strcmp (tag, "Conflicts") == 0)
         parse_conflicts (pkg, p, path);
       else if (strcmp (tag, "URL") == 0)
@@ -1096,7 +1153,8 @@ Package*
 parse_package_file (const char *key, const char *path,
                     gboolean ignore_requires,
                     gboolean ignore_private_libs,
-                    gboolean ignore_requires_private)
+                    gboolean ignore_requires_private,
+                    gboolean ignore_cflags_private)
 {
   FILE *f;
   Package *pkg;
@@ -1141,7 +1199,7 @@ parse_package_file (const char *key, const char *path,
       one_line = TRUE;
       
       parse_line (pkg, str->str, path, ignore_requires, ignore_private_libs,
-		  ignore_requires_private);
+		  ignore_requires_private, ignore_cflags_private);
 
       g_string_truncate (str, 0);
     }

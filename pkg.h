@@ -84,6 +84,7 @@ struct Package_
   int path_position; /* used to order packages by position in path of their .pc file, lower number means earlier in path */
   int libs_num; /* Number of times the "Libs" header has been seen */
   int libs_private_num;  /* Number of times the "Libs.private" header has been seen */
+  int cflags_private_num; /* Number of times the "Cflags.private" header has been seen */
   char *orig_prefix; /* original prefix value before redefinition */
 };
 
@@ -122,6 +123,8 @@ void enable_requires(void);
 void disable_requires(void);
 void enable_requires_private(void);
 void disable_requires_private(void);
+void enable_cflags_private(void);
+void disable_cflags_private(void);
 
 /* If TRUE, do not automatically prefer uninstalled versions */
 extern gboolean disable_uninstalled;

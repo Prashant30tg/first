@@ -50,6 +50,7 @@ gboolean disable_uninstalled = FALSE;
 gboolean ignore_requires = FALSE;
 gboolean ignore_requires_private = TRUE;
 gboolean ignore_private_libs = TRUE;
+gboolean ignore_cflags_private = TRUE;
 
 void
 add_search_dir (const char *path)
@@ -300,7 +301,8 @@ internal_get_package (const char *name, gboolean warn)
 
   debug_spew ("Reading '%s' from file '%s'\n", name, location);
   pkg = parse_package_file (key, location, ignore_requires,
-                            ignore_private_libs, ignore_requires_private);
+                            ignore_private_libs, ignore_requires_private,
+                            ignore_cflags_private);
   g_free (key);
 
   if (pkg != NULL && strstr (location, "uninstalled.pc"))
@@ -1181,6 +1183,7 @@ print_package_list (void)
 
   ignore_requires = TRUE;
   ignore_requires_private = TRUE;
+  ignore_cflags_private = TRUE;
 
   /* Add the packages to a pointer array and sort by pkg->key first, to give
    * deterministic output. While doing that, work out the maximum key length
@@ -1245,4 +1248,16 @@ void
 disable_requires_private(void)
 {
   ignore_requires_private = TRUE;
+}
+
+void
+enable_cflags_private(void)
+{
+  ignore_cflags_private = FALSE;
+}
+
+void
+disable_cflags_private(void)
+{
+  ignore_cflags_private = TRUE;
 }
