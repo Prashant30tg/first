@@ -615,9 +615,15 @@ main (int argc, char **argv)
     debug_spew ("Error printing disabled\n");
 
   if (want_static_lib_list)
-    enable_private_libs();
+    {
+      enable_libs_private();
+      enable_cflags_private();
+    }
   else
-    disable_private_libs();
+    {
+      disable_libs_private();
+      disable_cflags_private();
+    }
 
   /* honor Requires.private if any Cflags are requested or any static
    * libs are requested */

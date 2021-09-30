@@ -2,6 +2,7 @@ TESTS_ENVIRONMENT = PKG_CONFIG='$(TESTS_PKG_CONFIG)' $(TESTS_SHELL)
 
 TESTS = \
 	check-cflags \
+	check-cflags-private \
 	check-libs \
 	check-mixed-flags \
 	check-non-l-flags \
@@ -40,6 +41,7 @@ EXTRA_DIST = \
 	requires-test.pc \
 	public-dep.pc \
 	private-dep.pc \
+	private-cflags.pc \
 	includedir.pc \
 	missing-requires-private.pc \
 	missing-requires.pc \
