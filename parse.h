@@ -24,7 +24,7 @@
 
 Package *parse_package_file (const char *key, const char *path,
                              gboolean ignore_requires,
-                             gboolean ignore_private_libs,
+                             gboolean ignore_libs_private,
                              gboolean ignore_requires_private,
                              gboolean ignore_cflags_private);
 

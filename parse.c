@@ -964,7 +964,7 @@ parse_url (Package *pkg, const char *str, const char *path)
 
 static void
 parse_line (Package *pkg, const char *untrimmed, const char *path,
-	    gboolean ignore_requires, gboolean ignore_private_libs,
+	    gboolean ignore_requires, gboolean ignore_libs_private,
 	    gboolean ignore_requires_private, gboolean ignore_cflags_private)
 {
   char *str;
@@ -1022,7 +1022,7 @@ parse_line (Package *pkg, const char *untrimmed, const char *path,
         }
       else if (strcmp (tag, "Libs.private") == 0)
         {
-          if (!ignore_private_libs)
+          if (!ignore_libs_private)
             parse_libs_private (pkg, p, path);
         }
       else if (strcmp (tag, "Libs") == 0)
@@ -1152,7 +1152,7 @@ parse_line (Package *pkg, const char *untrimmed, const char *path,
 Package*
 parse_package_file (const char *key, const char *path,
                     gboolean ignore_requires,
-                    gboolean ignore_private_libs,
+                    gboolean ignore_libs_private,
                     gboolean ignore_requires_private,
                     gboolean ignore_cflags_private)
 {
@@ -1198,7 +1198,7 @@ parse_package_file (const char *key, const char *path,
     {
       one_line = TRUE;
       
-      parse_line (pkg, str->str, path, ignore_requires, ignore_private_libs,
+      parse_line (pkg, str->str, path, ignore_requires, ignore_libs_private,
 		  ignore_requires_private, ignore_cflags_private);
 
       g_string_truncate (str, 0);

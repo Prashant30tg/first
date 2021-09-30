@@ -49,7 +49,7 @@ static GList *search_dirs = NULL;
 gboolean disable_uninstalled = FALSE;
 gboolean ignore_requires = FALSE;
 gboolean ignore_requires_private = TRUE;
-gboolean ignore_private_libs = TRUE;
+gboolean ignore_libs_private = TRUE;
 gboolean ignore_cflags_private = TRUE;
 
 void
@@ -301,7 +301,7 @@ internal_get_package (const char *name, gboolean warn)
 
   debug_spew ("Reading '%s' from file '%s'\n", name, location);
   pkg = parse_package_file (key, location, ignore_requires,
-                            ignore_private_libs, ignore_requires_private,
+                            ignore_libs_private, ignore_requires_private,
                             ignore_cflags_private);
   g_free (key);
 
@@ -952,7 +952,7 @@ packages_get_flags (GList *pkgs, FlagType flags)
     }
   if (flags & LIBS_L)
     {
-      cur = get_multi_merged (pkgs, LIBS_L, TRUE, !ignore_private_libs);
+      cur = get_multi_merged (pkgs, LIBS_L, TRUE, !ignore_libs_private);
       debug_spew ("adding LIBS_L string \"%s\"\n", cur);
       g_string_append (str, cur);
       g_free (cur);
@@ -960,7 +960,7 @@ packages_get_flags (GList *pkgs, FlagType flags)
   if (flags & (LIBS_OTHER | LIBS_l))
     {
       cur = get_multi_merged (pkgs, flags & (LIBS_OTHER | LIBS_l), FALSE,
-                              !ignore_private_libs);
+                              !ignore_libs_private);
       debug_spew ("adding LIBS_OTHER | LIBS_l string \"%s\"\n", cur);
       g_string_append (str, cur);
       g_free (cur);
@@ -1215,15 +1215,15 @@ print_package_list (void)
 }
 
 void
-enable_private_libs(void)
+enable_libs_private(void)
 {
-  ignore_private_libs = FALSE;
+  ignore_libs_private = FALSE;
 }
 
 void
-disable_private_libs(void)
+disable_libs_private(void)
 {
-  ignore_private_libs = TRUE;
+  ignore_libs_private = TRUE;
 }
 
 void

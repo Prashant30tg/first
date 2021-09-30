@@ -616,12 +616,12 @@ main (int argc, char **argv)
 
   if (want_static_lib_list)
     {
-      enable_private_libs();
+      enable_libs_private();
       enable_cflags_private();
     }
   else
     {
-      disable_private_libs();
+      disable_libs_private();
       disable_cflags_private();
     }
 

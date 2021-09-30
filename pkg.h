@@ -117,8 +117,8 @@ void verbose_error (const char *format, ...);
 
 gboolean name_ends_in_uninstalled (const char *str);
 
-void enable_private_libs(void);
-void disable_private_libs(void);
+void enable_libs_private(void);
+void disable_libs_private(void);
 void enable_requires(void);
 void disable_requires(void);
 void enable_requires_private(void);
