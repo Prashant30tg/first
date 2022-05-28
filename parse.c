@@ -206,7 +206,8 @@ trim_and_sub (Package *pkg, const char *str, const char *path)
 
           g_free (varname);
 
-          g_string_append (subst, varval);
+          if (varval)
+            g_string_append (subst, varval);
           g_free (varval);
         }
       else
