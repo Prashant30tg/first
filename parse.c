@@ -38,6 +38,8 @@ gboolean parse_strict = TRUE;
 gboolean define_prefix = ENABLE_DEFINE_PREFIX;
 char *prefix_variable = "prefix";
 
+extern gboolean want_static_lib_list;
+
 #ifdef G_OS_WIN32
 gboolean msvc_syntax = FALSE;
 #endif
@@ -651,7 +653,11 @@ static void _do_parse_libs (Package *pkg, int argc, char **argv)
             ++p;
 
           flag->type = LIBS_l;
-          flag->arg = g_strconcat (l_flag, p, lib_suffix, NULL);
+          if (want_static_lib_list && *p != ':')
+            flag->arg = g_strconcat (l_flag, ":lib", p, lib_suffix, ".a", NULL);
+          else
+            flag->arg = g_strconcat (l_flag, p, lib_suffix, NULL);
+
           pkg->libs = g_list_prepend (pkg->libs, flag);
         }
       else if (p[0] == '-' &&
