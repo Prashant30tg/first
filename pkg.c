@@ -567,7 +567,7 @@ merge_flag_lists (GList *packages, FlagType type)
                   last = merged;
                 }
               else
-                last = g_list_next (g_list_append (last, flags->data));
+                last = g_list_append (last, flags->data);
             }
         }
     }
