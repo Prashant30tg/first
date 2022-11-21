@@ -393,30 +393,55 @@ get_package_quiet (const char *name)
   return internal_get_package (name, FALSE);
 }
 
+#define SAFE_DEDUPLICABLE_FLAGS "LlI"
+
 /* Strip consecutive duplicate arguments in the flag list. */
 static GList *
 flag_list_strip_duplicates (GList *list)
 {
+  GHashTable *table;
   GList *tmp;
 
-  /* Start at the 2nd element of the list so we don't have to check for an
-   * existing previous element. */
-  for (tmp = g_list_next (list); tmp != NULL; tmp = g_list_next (tmp))
+  table = g_hash_table_new (g_str_hash, g_str_equal);
+  for (tmp = list; tmp != NULL; tmp = g_list_next (tmp))
     {
-      Flag *cur = tmp->data;
-      Flag *prev = tmp->prev->data;
+      Flag *flag = tmp->data;
+      Flag *prev_flag = tmp->prev ? tmp->prev->data : NULL;
+      gboolean remove = FALSE;
 
-      if (cur->type == prev->type && g_strcmp0 (cur->arg, prev->arg) == 0)
+      debug_spew ("Seeing if arg %s is duplicate\n", flag->arg);
+
+      if (prev_flag && flag->type == prev_flag->type &&
+          g_strcmp0 (flag->arg, prev_flag->arg) == 0)
+        {
+          remove = TRUE;
+        }
+     else if (flag->arg[0] != '-' || !strchr(SAFE_DEDUPLICABLE_FLAGS, flag->arg[1]))
+        {
+          debug_spew ("arg %s cannot be safely de-duplicated\n", flag->arg);
+        }
+      else if (!g_hash_table_lookup_extended (table, flag->arg, NULL, NULL))
+        {
+          /* Unique flag. Track it and and move to the next. */
+          g_hash_table_replace (table, flag->arg, flag->arg);
+        }
+      else
+        {
+          remove = TRUE;
+        }
+
+      if (remove)
         {
           /* Remove the duplicate flag from the list and move to the last
            * element to prepare for the next iteration. */
           GList *dup = tmp;
 
-          debug_spew (" removing duplicate \"%s\"\n", cur->arg);
+          debug_spew (" removing duplicate \"%s\"\n", flag->arg);
           tmp = g_list_previous (tmp);
           list = g_list_remove_link (list, dup);
         }
     }
+  g_hash_table_destroy (table);
 
   return list;
 }
