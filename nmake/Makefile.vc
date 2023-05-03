@@ -49,7 +49,7 @@ LDFLAGS = $(LDFLAGS_BASE)
 LDFLAGS = $(LDFLAGS_BASE) /opt:ref /LTCG
 !endif
 
-!include Makefile.sources
+!include ..\Makefile.sources
 
 # Convert the source (*.c) listing to object (.obj) listing in
 # another NMake Makefile module, include it, and clean it up.
@@ -70,7 +70,7 @@ LDFLAGS = $(LDFLAGS_BASE) /opt:ref /LTCG
 
 pkg_config_LIBS = glib-2.0.lib
 
-{}.c{vs$(VSVER)\$(CFG)\$(PLAT)\pkg-config\}.obj::
+{..\}.c{vs$(VSVER)\$(CFG)\$(PLAT)\pkg-config\}.obj::
 	@if not exist vs$(VSVER)\$(CFG)\$(PLAT)\pkg-config\ md vs$(VSVER)\$(CFG)\$(PLAT)\pkg-config
 	@if not exist vs$(VSVER)\$(CFG)\$(PLAT)\pkg-config\config.h copy config.h.win32 vs$(VSVER)\$(CFG)\$(PLAT)\pkg-config\config.h
 	$(CC) $(pkg_config_CFLAGS) /Fovs$(VSVER)\$(CFG)\$(PLAT)\pkg-config\ /Fdvs$(VSVER)\$(CFG)\$(PLAT)\pkg-config\ /c @<<

@@ -6,7 +6,7 @@ endif
 
 # Normally we'd want glib to be part of DIST_SUBDIRS unconditionally,
 # but distclean gets broken unless we always run glib's configure
-SUBDIRS = $(GLIB_SUBDIR) . check
+SUBDIRS = $(GLIB_SUBDIR) . check nmake
 DIST_SUBDIRS = $(SUBDIRS)
 
 # Escape paths properly on windows
@@ -45,11 +45,7 @@ m4dir = $(datadir)/aclocal
 m4_DATA = pkg.m4
 dist_doc_DATA = pkg-config-guide.html
 dist_man_MANS = pkg-config.1
-EXTRA_DIST =	\
-	README.win32		\
-	detectenv-msvc.mak	\
-	Makefile.vc		\
-	config.h.win32
+EXTRA_DIST = README.win32
 
 # gcov test coverage
 gcov:
