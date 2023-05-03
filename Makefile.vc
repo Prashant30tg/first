@@ -95,7 +95,7 @@ clean:
 	@-del /f /q $(CFG)\$(PLAT)\*.ilk
 	@-del /f /q $(CFG)\$(PLAT)\pkg-config\*.obj
 	@-rmdir /s /q $(CFG)\$(PLAT)
-	@-del vc$(VSVER)0.pdb
+	@-del vc$(PDBVER).pdb
 	@-del config.h
 
 !else
