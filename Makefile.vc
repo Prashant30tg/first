@@ -26,7 +26,8 @@ LIBDIR = $(GLIB_PREFIX)\lib
 !include detectenv-msvc.mak
 
 !if "$(VALID_CFGSET)" == "TRUE"
-CFLAGS = $(CFLAGS_ADD) /W3 /Zi /FImsvc_recommended_pragmas.h /I.		\
+CFLAGS = $(CFLAGS_ADD) /W3 /Zi /FImsvc_recommended_pragmas.h /I.	\
+	/I.\vs$(VSVER)\$(CFG)\$(PLAT)\pkg-config	\
 	/I$(INCLUDEDIR)\glib-2.0					\
 	/I$(LIBDIR)\glib-2.0\include
 
@@ -53,50 +54,49 @@ LDFLAGS = $(LDFLAGS_BASE) /opt:ref /LTCG
 # Convert the source (*.c) listing to object (.obj) listing in
 # another NMake Makefile module, include it, and clean it up.
 
-!if [echo pkg_config_OBJS = \> objs.mak]
+!if [echo pkg_config_OBJS = \> objs_vs$(VSVER)_$(PLAT)_$(CFG).mak]
 !endif
 
-!if [for %c in ($(pkg_config_SOURCES)) do @if "%~xc" == ".c" echo. ^$(CFG)\^$(PLAT)\pkg-config\%~nc.obj \>> objs.mak]
+!if [for %c in ($(pkg_config_SOURCES)) do @if "%~xc" == ".c" echo. vs^$(VSVER)\^$(CFG)\^$(PLAT)\pkg-config\%~nc.obj \>> objs_vs$(VSVER)_$(PLAT)_$(CFG).mak]
 !endif
 
-!if [echo. ^$(NULL)>> objs.mak]
+!if [echo. ^$(NULL)>> objs_vs$(VSVER)_$(PLAT)_$(CFG).mak]
 !endif
 
-!include objs.mak
+!include objs_vs$(VSVER)_$(PLAT)_$(CFG).mak
 
-!if [del /f /q objs.mak]
+!if [del /f /q objs_vs$(VSVER)_$(PLAT)_$(CFG).mak]
 !endif
 
 pkg_config_LIBS = glib-2.0.lib
 
-{}.c{$(CFG)\$(PLAT)\pkg-config\}.obj::
-	$(CC) $(pkg_config_CFLAGS) /Fo$(CFG)\$(PLAT)\pkg-config\ /c @<<
+{}.c{vs$(VSVER)\$(CFG)\$(PLAT)\pkg-config\}.obj::
+	@if not exist vs$(VSVER)\$(CFG)\$(PLAT)\pkg-config\ md vs$(VSVER)\$(CFG)\$(PLAT)\pkg-config
+	@if not exist vs$(VSVER)\$(CFG)\$(PLAT)\pkg-config\config.h copy config.h.win32 vs$(VSVER)\$(CFG)\$(PLAT)\pkg-config\config.h
+	$(CC) $(pkg_config_CFLAGS) /Fovs$(VSVER)\$(CFG)\$(PLAT)\pkg-config\ /Fdvs$(VSVER)\$(CFG)\$(PLAT)\pkg-config\ /c @<<
 $<
 <<
 
-all: $(CFG)\$(PLAT)\pkg-config.exe
+all: vs$(VSVER)\$(CFG)\$(PLAT)\pkg-config.exe
 
-$(CFG)\$(PLAT)\pkg-config.exe: $(CFG)\$(PLAT)\pkg-config config.h $(pkg_config_OBJS)
+vs$(VSVER)\$(CFG)\$(PLAT)\pkg-config.exe: $(pkg_config_OBJS)
 	link $(LDFLAGS) $(pkg_config_LIBS) -out:$@ @<<
 $(pkg_config_OBJS)
 <<
 	@-if exist $@.manifest mt /manifest $@.manifest /outputresource:$@;1
 
-$(CFG)\$(PLAT)\pkg-config:
-	@-mkdir $@
-
-config.h: config.h.win32
-	@-copy $@.win32 $@
-
 clean:
-	@-del /f /q $(CFG)\$(PLAT)\*.pdb
-	@-del /f /q $(CFG)\$(PLAT)\*.exe.manifest
-	@-del /f /q $(CFG)\$(PLAT)\*.exe
-	@-del /f /q $(CFG)\$(PLAT)\*.ilk
-	@-del /f /q $(CFG)\$(PLAT)\pkg-config\*.obj
-	@-rmdir /s /q $(CFG)\$(PLAT)
-	@-del vc$(PDBVER).pdb
-	@-del config.h
+	@-del /f /q vs$(VSVER)\$(CFG)\$(PLAT)\*.pdb
+	@-del /f /q vs$(VSVER)\$(CFG)\$(PLAT)\*.exe.manifest
+	@-del /f /q vs$(VSVER)\$(CFG)\$(PLAT)\*.exe
+	@-del /f /q vs$(VSVER)\$(CFG)\$(PLAT)\*.ilk
+	@-del /f /q vs$(VSVER)\$(CFG)\$(PLAT)\pkg-config\*.obj
+	@-del /f /q vs$(VSVER)\$(CFG)\$(PLAT)\pkg-config\vc$(PDBVER).pdb
+	@-del /f /q vs$(VSVER)\$(CFG)\$(PLAT)\pkg-config\config.h
+	@-rd vs$(VSVER)\$(CFG)\$(PLAT)\pkg-config
+	@-rd vs$(VSVER)\$(CFG)\$(PLAT)
+	@-rd vs$(VSVER)\$(CFG)
+	@-rd vs$(VSVER)
 
 !else
 all:
