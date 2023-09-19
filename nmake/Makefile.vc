@@ -26,10 +26,25 @@ LIBDIR = $(GLIB_PREFIX)\lib
 !include detectenv-msvc.mak
 
 !if "$(VALID_CFGSET)" == "TRUE"
-CFLAGS = $(CFLAGS_ADD) /W3 /Zi /FImsvc_recommended_pragmas.h /I.	\
-	/I.\vs$(VSVER)\$(CFG)\$(PLAT)\pkg-config	\
-	/I$(INCLUDEDIR)\glib-2.0					\
+
+INCLUDES_GLIB =	\
+	/I..\glib\glib /I..\glib	\
+	/I.\vs$(VSVER)\$(CFG)\$(PLAT)\glib\glib /I.\vs$(VSVER)\$(CFG)\$(PLAT)\glib	\
+	/I.\dirent
+
+INCLUDES_PKGCONFIG = /I. /I.\vs$(VSVER)\$(CFG)\$(PLAT)\pkg-config
+
+CFLAGS = $(CFLAGS_ADD) /W3 /Zi
+!ifdef HAVE_GLIB
+CFLAGS = $(CFLAGS) /FImsvc_recommended_pragmas.h
+INCLUDES_PKGCONFIG =	\
+	$(INCLUDES_PKGCONFIG)	\
+	/I$(INCLUDEDIR)\glib-2.0	\
 	/I$(LIBDIR)\glib-2.0\include
+!else
+CFLAGS = $(CFLAGS) /D_CRT_SECURE_NO_WARNIGS /D_CRT_NONSTDC_NO_WARNINGS /wd4244
+INCLUDES_PKGCONFIG = $(INCLUDES_PKGCONFIG) $(INCLUDES_GLIB)
+!endif
 
 # PKG_CONFIG_SYSTEM_INCLUDE_PATH and PKG_CONFIG_SYSTEM_LIBRARY_PATH only
 # work for GCC builds for now, so just set this to nothing for now
@@ -40,19 +55,37 @@ pkg_config_CFLAGS =	\
 	/DPKG_CONFIG_SYSTEM_INCLUDE_PATH="\"\""	\
 	/DPKG_CONFIG_SYSTEM_LIBRARY_PATH="\"\""
 
+glib_CFLAGS =	\
+	$(CFLAGS)				\
+	/DHAVE_CONFIG_H			\
+	/DG_LOG_DOMAIN=\"GLib\"	\
+	/DGLIB_COMPILATION	\
+	/DGLIB_DISABLE_DEPRECATIONS	\
+	/DDLL_EXPORT	\
+	/DPCRE_STATIC
+
 LDFLAGS_BASE = $(LDFLAGS_ARCH) /libpath:$(LIBDIR) /DEBUG
 NULL=
 
 !if "$(CFG)" == "debug"
 LDFLAGS = $(LDFLAGS_BASE)
+ARFLAGS = $(LDFLAGS)
 !else
 LDFLAGS = $(LDFLAGS_BASE) /opt:ref /LTCG
+ARFLAGS = $(LDFLAGS_BASE) /LTCG
 !endif
 
 !include ..\Makefile.sources
 !include create-lists-msvc.mak
 
+pkg_config_build_deps =
+!ifdef HAVE_GLIB
 pkg_config_LIBS = glib-2.0.lib
+!else
+pkg_config_build_deps = vs$(VSVER)\$(CFG)\$(PLAT)\pkg-config-glib.lib
+pkg_config_LIBS = $(pkg_config_build_deps)
+glib_dep_libs = intl.lib winmm.lib ws2_32.lib ole32.lib advapi32.lib shell32.lib user32.lib
+!endif
 
 all: vs$(VSVER)\$(CFG)\$(PLAT)\pkg-config.exe
 
