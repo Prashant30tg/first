@@ -53,6 +53,7 @@ EXTRA_DIST += 			\
 	win_iconv.c		\
 	docs.c			\
 	gconstructor.h		\
+	glibconfig.h.win32	\
 	$(MIRRORING_TAB_SOURCE)
 
 # These may be in the builddir too

@@ -19,6 +19,7 @@ EXTRA_DIST += 			\
 	acglib.m4		\
 	README.in		\
 	glib.mk			\
+	config.h.win32	\
 	$(NULL)
 
 
