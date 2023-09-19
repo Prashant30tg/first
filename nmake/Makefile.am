@@ -3,4 +3,8 @@ EXTRA_DIST = \
 	create-lists-msvc.mak	\
 	detectenv-msvc.mak	\
 	Makefile.vc		\
+	dirent/dirent.h		\
+	dirent/dirent.c		\
+	dirent/wdirent.c	\
+	dirent/README		\
 	config.h.win32
